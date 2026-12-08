@@ -6,6 +6,8 @@ Experimental Android card manager using a Motorola OEM NFC interface. **UID emul
 
 [English](#english) · [繁體中文](#繁體中文) · [Research / 研究紀錄](docs/RESEARCH.md)
 
+**[Download APK v1.0 / 下載 1.0 安裝檔](https://github.com/SQR11211/motorola-nfc-uid-emulator/releases/tag/v1.0)**
+
 ## English
 
 ### Features
