@@ -1,0 +1,58 @@
+package local.nfc.cards;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Arrays;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Synthetic fixtures only; run with Android's org.json implementation. */
+public final class ParserSelfTest {
+    private static int checks;
+    private static void check(boolean condition, String message) throws Exception {
+        if (!condition) throw new Exception(message);
+        checks++;
+    }
+    private static void rejects(byte[] raw) throws Exception {
+        try { new CardProfile(raw); } catch (Exception expected) { checks++; return; }
+        throw new Exception("Invalid card was accepted");
+    }
+    private static byte[] bytes(JSONObject root) { return root.toString().getBytes(StandardCharsets.UTF_8); }
+    public static void main(String[] args) throws Exception {
+        JSONObject root = new JSONObject();
+        root.put("name", "Synthetic test card");
+        root.put("uid", "DE AD BE EF");
+        root.put("sak", 8);
+        root.put("extra", new JSONObject().put("synthetic", true));
+        JSONArray blocks = new JSONArray();
+        for (int i = 0; i < 64; i++) {
+            JSONArray block = new JSONArray();
+            for (int j = 0; j < 16; j++) block.put(0);
+            blocks.put(block);
+        }
+        JSONArray first = blocks.getJSONArray(0);
+        first.put(0, 0xDE); first.put(1, 0xAD); first.put(2, 0xBE); first.put(3, 0xEF); first.put(4, 0x22);
+        root.put("data", blocks);
+        byte[] raw = (" \n" + root.toString() + "\n").getBytes(StandardCharsets.UTF_8);
+        CardProfile p = new CardProfile(raw);
+        check(p.blockCount == 64 && p.dataBytes == 1024, "Expected all 64 blocks");
+        check(p.uidHex.equals("DE AD BE EF"), "Wrong synthetic UID");
+        check(Arrays.equals(raw, p.original), "Original JSON bytes changed");
+        check(p.sha256.equals(CardProfile.hex(MessageDigest.getInstance("SHA-256").digest(raw))
+                .replace(" ", "").toLowerCase(java.util.Locale.ROOT)), "Incorrect source hash");
+        check(new JSONObject(new String(p.original, StandardCharsets.UTF_8))
+                .getJSONObject("extra").getBoolean("synthetic"), "Extra metadata lost");
+        rejects(new byte[0]);
+        rejects("{\"uid\":\"AABBCC\",\"data\":[]}".getBytes(StandardCharsets.UTF_8));
+        JSONObject broken = new JSONObject(root.toString());
+        broken.getJSONArray("data").getJSONArray(0).put(0, 256); rejects(bytes(broken));
+        broken = new JSONObject(root.toString());
+        broken.getJSONArray("data").getJSONArray(1).put(0, 0.5); rejects(bytes(broken));
+        broken = new JSONObject(root.toString()); broken.put("uid", "11223344"); rejects(bytes(broken));
+        broken = new JSONObject(root.toString());
+        broken.getJSONArray("data").put(1, new JSONArray("[0]")); rejects(bytes(broken));
+        CardProfile manual = CardProfile.uidOnly("synthetic", CardProfile.parseUid("DE:AD:BE:EF"), 32, new byte[]{0,4});
+        check(manual.uidHex.equals("DE AD BE EF") && manual.dataBytes == 0, "Manual UID recording failed");
+        System.out.println("PASS " + checks + " synthetic import/preservation/rejection checks");
+    }
+}

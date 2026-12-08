@@ -1,0 +1,33 @@
+# Publish an explicit source allowlist; local research and card files stay private.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/app/
+/app/*
+!/app/AndroidManifest.xml
+!/app/res/
+!/app/src/
+!/app/tests/
+!/tools/
+/tools/*
+!/tools/build_app.py
+!/tools/decode_nfc_control.py
+!/docs/
+/docs/*
+!/docs/RESEARCH.md
+!/examples/
+/examples/*
+!/examples/uid-only.json
+!/SECURITY.md
+
+# Never commit signing credentials, generated output or local IDE settings.
+*.p12
+*.jks
+*.keystore
+*.apk
+*.dex
+*.class
+__pycache__/
+.idea/
+.vscode/

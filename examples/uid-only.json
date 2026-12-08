@@ -1,0 +1,9 @@
+{
+  "name": "Synthetic UID example / 合成 UID 範例",
+  "uid": "DE AD BE EF",
+  "sak": 32,
+  "atqa": [0, 4],
+  "ats": [],
+  "data": [],
+  "source": "synthetic_example"
+}
